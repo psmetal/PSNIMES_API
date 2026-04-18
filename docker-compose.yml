@@ -1,0 +1,38 @@
+version: '3.9'
+
+services:
+
+  # ── Banco de dados MongoDB ──────────────────────────────────────────────────
+  mongodb:
+    image: mongo:7          # Imagem oficial do MongoDB versão 7
+    container_name: psnimes_mongo
+    restart: unless-stopped  # Reinicia automaticamente se cair
+    ports:
+      - '27018:27017'        # Expõe na 27018 (27017 já usada localmente)
+    volumes:
+      - mongo_data:/data/db  # Persiste os dados mesmo após restart do container
+    environment:
+      MONGO_INITDB_DATABASE: psnimes  # Cria o banco na primeira inicialização
+
+  # ── API Node.js ──────────────────────────────────────────────────────────────
+  api:
+    build: .                 # Constrói a imagem usando o Dockerfile local
+    container_name: psnimescoment
+    restart: unless-stopped
+    ports:
+      - '3000:3000'          # Mapeia porta do host → container
+    depends_on:
+      - mongodb              # Só sobe depois que o MongoDB estiver pronto
+    environment:
+      PORT: 3000
+      # Usa o nome do serviço "mongodb" como host (Docker resolve internamente)
+      MONGO_URI: mongodb://mongodb:27017/psnimes
+    volumes:
+      # Hot-reload em dev: sincroniza o código local com o container
+      # (remova em produção)
+      - .:/app
+      - /app/node_modules    # Evita sobrescrever os node_modules do container
+
+# ── Volume nomeado para persistência dos dados ────────────────────────────────
+volumes:
+  mongo_data:
